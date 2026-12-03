@@ -19,6 +19,10 @@ except (OSError, ValueError) as error:
     report = {"status": "failed", "summary": f"report.json unreadable: {error}", "findings": []}
 
 usage = report.get("usage", {})
+# engine report.json carries calls/prompt_tokens/completion_tokens (no total)
+total_tokens = int(usage.get("total_tokens", 0)) or (
+    int(usage.get("prompt_tokens", 0)) + int(usage.get("completion_tokens", 0))
+)
 body = {
     "status": report.get("status", "failed"),
     "summary": report.get("summary", ""),
