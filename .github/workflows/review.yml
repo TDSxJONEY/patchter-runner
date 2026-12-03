@@ -1,0 +1,69 @@
+name: patchter-review
+
+# Patchter's compute layer. The web app dispatches here per review job; this
+# repo never sees the GitHub App private key — the manifest carries a
+# short-lived installation token fetched server-to-server.
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "Job id from Patchter Cloud"
+        required: true
+      exp:
+        description: "Manifest token expiry (epoch seconds)"
+        required: true
+      token:
+        description: "Per-job HMAC capability token"
+        required: true
+  schedule:
+    - cron: "*/10 * * * *" # re-dispatch stuck jobs via the sweeper endpoint
+
+jobs:
+  review:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5 # the scripts, not the app
+
+      - name: Fetch job manifest (HMAC-verified, values masked)
+        run: python scripts/fetch_manifest.py
+        env:
+          JOB_ID: ${{ inputs.job_id }}
+          EXP: ${{ inputs.exp }}
+          TOKEN: ${{ inputs.token }}
+          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+          APP_RUNNER_SECRET: ${{ secrets.APP_RUNNER_SECRET }}
+
+      - name: Install the Patchter engine (pinned)
+        run: pip install "patchter[tools] @ git+https://github.com/TDSxJONEY/patchter.git@phase-5-complete"
+
+      # REPO / PR_NUMBER / GOAL / GITHUB_TOKEN / *_API_KEY were exported to
+      # $GITHUB_ENV by the manifest step and persist into this step's env.
+      - name: Run the review
+        run: python -m patchter review --pr "${REPO}#${PR_NUMBER}" --goal "${GOAL}" --out out
+
+      - name: Post results back
+        if: always()
+        run: python scripts/post_callback.py
+        env:
+          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+          APP_RUNNER_SECRET: ${{ secrets.APP_RUNNER_SECRET }}
+
+      - name: Upload review artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: patchter-${{ inputs.job_id }}
+          path: out/
+
+  sweep:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Re-dispatch stuck jobs
+        run: |
+          curl -sS -X POST \
+            -H "Authorization: Bearer ${{ secrets.APP_RUNNER_SECRET }}" \
+            "${{ secrets.APP_BASE_URL }}/api/cron/sweep"
