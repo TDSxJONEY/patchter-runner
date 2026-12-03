@@ -30,7 +30,7 @@ body = {
     "trace": report,  # full report doubles as the trace record in beta
     "provider": report.get("provider", ""),
     "llm_calls": usage.get("calls", 0),
-    "tokens": usage.get("total_tokens", 0),
+    "tokens": total_tokens,
 }
 
 request = urllib.request.Request(
