@@ -37,12 +37,20 @@ jobs:
           APP_RUNNER_SECRET: ${{ secrets.APP_RUNNER_SECRET }}
 
       - name: Install the Patchter engine (pinned)
-        run: pip install "patchter[tools] @ git+https://github.com/TDSxJONEY/patchter.git@phase-5-complete"
+        run: pip install "patchter[tools] @ git+https://github.com/TDSxJONEY/patchter.git@cloud-5a34"
 
-      # REPO / PR_NUMBER / GOAL / GITHUB_TOKEN / *_API_KEY were exported to
-      # $GITHUB_ENV by the manifest step and persist into this step's env.
-      - name: Run the review
-        run: python -m patchter review --pr "${REPO}#${PR_NUMBER}" --goal "${GOAL}" --out out
+      # REPO / PR_NUMBER / GOAL / GITHUB_TOKEN / *_API_KEY / MODE / QUESTION /
+      # AGENT_* rules were exported to $GITHUB_ENV by the manifest step and
+      # persist into this step's env.
+      - name: Run the requested mode
+        run: |
+          if [ "$MODE" = "ask" ]; then
+            python -m patchter ask --pr "${REPO}#${PR_NUMBER}" --question "${QUESTION}" --out out
+          elif [ "$MODE" = "diagram" ]; then
+            python -m patchter diagram --pr "${REPO}#${PR_NUMBER}" --out out
+          else
+            python -m patchter review --pr "${REPO}#${PR_NUMBER}" --goal "${GOAL}" --out out
+          fi
 
       - name: Post results back
         if: always()

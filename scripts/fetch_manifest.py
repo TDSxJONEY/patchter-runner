@@ -59,10 +59,21 @@ def main() -> int:
     export_env("NVIDIA_API_KEY", manifest.get("llm_keys", {}).get("nvidia", ""))
     export_env("OPENROUTER_API_KEY", manifest.get("llm_keys", {}).get("openrouter", ""))
 
+    # Interactive mode + per-repo review rules (all arrive inside the manifest;
+    # question text is masked like any other value).
+    export_env("MODE", manifest.get("mode", "review"))
+    export_env("QUESTION", manifest.get("question", ""))
+    export_env("REVIEW_FINDINGS", json.dumps(manifest.get("prior_findings", [])))
+    config = manifest.get("config", {})
+    export_env("AGENT_STRICTNESS", config.get("strictness", "balanced"))
+    export_env("AGENT_IGNORE_PATHS", ",".join(config.get("ignore_paths", [])))
+    export_env("AGENT_DENY_EXTRA", ",".join(config.get("deny_extra", [])))
+    export_env("AGENT_CUSTOM_INSTRUCTIONS", config.get("custom_instructions", ""))
+
     callback_exp = str(int(time.time()) + 600)
     export_env("CALLBACK_EXP", callback_exp)
     export_env("CALLBACK_TOKEN", sign(job_id, callback_exp, secret))
-    print(f"manifest ok: {manifest['repo']}#{manifest['pr_number']}")
+    print(f"manifest ok: {manifest['repo']}#{manifest['pr_number']} mode={manifest.get('mode', 'review')}")
     return 0
 
 
