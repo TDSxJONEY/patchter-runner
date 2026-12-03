@@ -1,0 +1,11 @@
+# python
+__pycache__/
+*.py[cod]
+
+# local run outputs (synced by scripts, never part of the image)
+out/
+.venv/
+
+# os/editor
+.DS_Store
+Thumbs.db
