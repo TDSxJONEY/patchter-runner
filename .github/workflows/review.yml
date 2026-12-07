@@ -37,7 +37,7 @@ jobs:
           APP_RUNNER_SECRET: ${{ secrets.APP_RUNNER_SECRET }}
 
       - name: Install the Patchter engine (pinned)
-        run: pip install "patchter[tools] @ git+https://github.com/TDSxJONEY/patchter.git@cloud-5a6"
+        run: pip install "patchter[tools] @ git+https://github.com/TDSxJONEY/patchter.git@main"
 
       # REPO / PR_NUMBER / GOAL / GITHUB_TOKEN / *_API_KEY / MODE / QUESTION /
       # AGENT_* rules were exported to $GITHUB_ENV by the manifest step and
@@ -56,6 +56,7 @@ jobs:
         if: always()
         run: python scripts/post_callback.py
         env:
+          JOB_ID: ${{ inputs.job_id }}
           APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
           APP_RUNNER_SECRET: ${{ secrets.APP_RUNNER_SECRET }}
 
