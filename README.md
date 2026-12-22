@@ -10,7 +10,7 @@ here on GitHub Actions; the web app never runs them.
   HMAC capability (`job_id.exp.token`) plus a fresh installation token inside
   the fetched manifest.
 - **No app code here.** The engine (`TDSxJONEY/patchter`) is installed from a
-  pinned git ref at run time, so engine upgrades are one ref bump.
+  immutable commit at run time, so engine upgrades are one reviewed SHA bump.
 - **Public repo = free Actions minutes**, which is what makes the whole SaaS
   free-tier viable at beta scale.
 

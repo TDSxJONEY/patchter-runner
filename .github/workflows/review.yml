@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5 # the scripts, not the app
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5, the scripts, not the app
 
       - name: Fetch job manifest (HMAC-verified, values masked)
         run: python scripts/fetch_manifest.py
@@ -37,7 +37,7 @@ jobs:
           APP_RUNNER_SECRET: ${{ secrets.APP_RUNNER_SECRET }}
 
       - name: Install the Patchter engine (pinned)
-        run: pip install "patchter[tools] @ git+https://github.com/TDSxJONEY/patchter.git@main"
+        run: pip install "patchter[tools] @ git+https://github.com/TDSxJONEY/patchter.git@36cf8d2677cd318cb0b1697e50bf852277f246d8"
 
       # REPO / PR_NUMBER / GOAL / GITHUB_TOKEN / *_API_KEY / MODE / QUESTION /
       # AGENT_* rules were exported to $GITHUB_ENV by the manifest step and
@@ -62,7 +62,7 @@ jobs:
 
       - name: Upload review artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: patchter-${{ inputs.job_id }}
           path: out/
