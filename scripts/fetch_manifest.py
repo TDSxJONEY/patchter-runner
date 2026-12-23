@@ -2,9 +2,8 @@
 """Fetch the job manifest from Patchter Cloud and export it as runner env.
 
 Security notes:
-- The workflow only ever holds job_id/exp/token (all three arrive as dispatch
-  inputs). The manifest — with the installation token and BYOK keys — is
-  fetched server-to-server and NEVER printed or written to disk.
+- The dispatch provides the job identifier and expiry. Sign inside this
+  process so the workflow's step environment never logs a bearer credential.
 - Token format must match src/lib/jobs.ts: base64url(HMAC-SHA256(secret,
   "{jobId}.{exp}")) with padding stripped, like Node's digest("base64url").
 - Every fetched value is masked with ::add-mask:: so it can't leak into logs
@@ -16,6 +15,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -37,9 +37,15 @@ def export_env(name: str, value: str) -> None:
 def main() -> int:
     job_id = os.environ.get("JOB_ID", "")
     exp = os.environ.get("EXP", "")
-    token = os.environ.get("TOKEN", "")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", job_id) or not re.fullmatch(r"[0-9]{1,10}", exp):
+        print("invalid job identifier or expiry")
+        return 1
+    if not 0 < int(exp) - int(time.time()) <= 600:
+        print("dispatch outside the 10-minute manifest window")
+        return 1
     base = os.environ["APP_BASE_URL"].rstrip("/")
     secret = os.environ["APP_RUNNER_SECRET"].encode()
+    token = sign(job_id, exp, secret)
 
     request = urllib.request.Request(
         f"{base}/api/jobs/{job_id}/manifest",
@@ -49,7 +55,7 @@ def main() -> int:
         with urllib.request.urlopen(request, timeout=30) as response:
             manifest = json.loads(response.read().decode())
     except urllib.error.HTTPError as error:
-        print(f"manifest fetch failed: HTTP {error.code} {error.read().decode()[:200]}")
+        print(f"manifest fetch failed: HTTP {error.code}")
         return 1
 
     export_env("REPO", manifest["repo"])

@@ -9,15 +9,22 @@ on:
     inputs:
       job_id:
         description: "Job id from Patchter Cloud"
+        type: string
         required: true
       exp:
         description: "Manifest token expiry (epoch seconds)"
+        type: string
         required: true
+      # Accept older Cloud deployments during rollout. Never read this input.
       token:
-        description: "Per-job HMAC capability token"
-        required: true
+        description: "Deprecated, leave empty"
+        type: string
+        required: false
   schedule:
     - cron: "*/10 * * * *" # re-dispatch stuck jobs via the sweeper endpoint
+
+permissions:
+  contents: read
 
 jobs:
   review:
@@ -26,13 +33,14 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5, the scripts, not the app
+        with:
+          persist-credentials: false
 
       - name: Fetch job manifest (HMAC-verified, values masked)
         run: python scripts/fetch_manifest.py
         env:
           JOB_ID: ${{ inputs.job_id }}
           EXP: ${{ inputs.exp }}
-          TOKEN: ${{ inputs.token }}
           APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
           APP_RUNNER_SECRET: ${{ secrets.APP_RUNNER_SECRET }}
 
@@ -58,10 +66,9 @@ jobs:
         env:
           JOB_ID: ${{ inputs.job_id }}
           APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
-          APP_RUNNER_SECRET: ${{ secrets.APP_RUNNER_SECRET }}
 
       - name: Upload review artifacts
-        if: always()
+        if: always() && github.event.repository.private
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: patchter-${{ inputs.job_id }}
