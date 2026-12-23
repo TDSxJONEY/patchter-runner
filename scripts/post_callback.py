@@ -7,6 +7,7 @@ import json
 import os
 import sys
 import urllib.request
+from public_repository import require_public, RepositoryBlocked
 
 base = os.environ["APP_BASE_URL"].rstrip("/")
 job_id = os.environ["JOB_ID"]
@@ -14,7 +15,10 @@ exp = os.environ["CALLBACK_EXP"]
 token = os.environ["CALLBACK_TOKEN"]
 
 try:
+    require_public(os.environ.get("REPO", ""))
     report = json.load(open("out/report.json", encoding="utf-8"))
+except RepositoryBlocked:
+    report = {"status": "failed", "summary": "Only verified public repositories are supported", "findings": []}
 except (OSError, ValueError) as error:
     report = {"status": "failed", "summary": f"report.json unreadable: {error}", "findings": []}
 

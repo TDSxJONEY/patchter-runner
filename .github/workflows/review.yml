@@ -53,11 +53,11 @@ jobs:
       - name: Run the requested mode
         run: |
           if [ "$MODE" = "ask" ]; then
-            python -m patchter ask --pr "${REPO}#${PR_NUMBER}" --question "${QUESTION}" --out out
+            python scripts/run_review.py ask --pr "${REPO}#${PR_NUMBER}" --question "${QUESTION}" --out out
           elif [ "$MODE" = "diagram" ]; then
-            python -m patchter diagram --pr "${REPO}#${PR_NUMBER}" --out out
+            python scripts/run_review.py diagram --pr "${REPO}#${PR_NUMBER}" --out out
           else
-            python -m patchter review --pr "${REPO}#${PR_NUMBER}" --goal "${GOAL}" --out out
+            python scripts/run_review.py review --pr "${REPO}#${PR_NUMBER}" --goal "${GOAL}" --out out
           fi
 
       - name: Post results back
@@ -67,12 +67,6 @@ jobs:
           JOB_ID: ${{ inputs.job_id }}
           APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
 
-      - name: Upload review artifacts
-        if: always() && github.event.repository.private
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: patchter-${{ inputs.job_id }}
-          path: out/
 
   sweep:
     if: github.event_name == 'schedule'

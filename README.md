@@ -15,6 +15,17 @@ here on GitHub Actions; the web app never runs them.
 
 ## Required repository secrets
 
+Reviews are limited to public repositories. The runner checks current,
+unauthenticated GitHub metadata before starting and before each GitHub tool
+operation and model completion. Private, internal, unknown or unavailable
+repositories stop the process. The callback checks again before reading the
+report. No review artifacts are uploaded.
+
+These checks use the pinned engine's GitHub tool and model interfaces. Test
+the wrapper when changing the engine pin. Visibility can change between a
+check and a remote operation, and data already sent cannot be recalled.
+Private repository support remains disabled.
+
 | Secret | Value |
 |---|---|
 | `APP_BASE_URL` | Web app URL (e.g. `http://localhost:3000`, later the Vercel domain) |
