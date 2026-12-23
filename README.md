@@ -42,6 +42,6 @@ webhook -> web app -> workflow_dispatch(job_id, exp) -> this workflow
   -> fetch_manifest.py   (HMAC-verified; returns repo, PR, installation token, BYOK keys)
   -> pip install patchter==pinned && python -m patchter review
   -> post_callback.py    (HMAC-signed results back)
-  -> upload-artifact     (private runners only)
+  -> no workflow artifact upload
 schedule cron */10 -> sweeper endpoint re-dispatches stuck jobs
 ```
